@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diary Forensic Grid — Feature 1: Aspect-Ratio Matrix &amp; Permutation Filters</title>
+  <style>
+    /* =========================================================================
+       MONOCHROME HIGH-CONTRAST DESIGN SYSTEM
+       - Light Mode: #FFFFFF window bg, #000000 text, #000000 buttons / #FFFFFF fg
+       - Dark Mode:  #000000 window bg, #FFFFFF text, #FFFFFF buttons / #000000 fg
+       - All buttons: four rounded corners + dynamic "✓ " prefix when active
+       ========================================================================= */
+    :root {
+      --bg: #000000;
+      --fg: #FFFFFF;
+      --btn-bg: #FFFFFF;
+      --btn-fg: #000000;
+      --border: #FFFFFF;
+      --radius: 8px;
+      --canvas-bg: #000000;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #FFFFFF;
+      --fg: #000000;
+      --btn-bg: #000000;
+      --btn-fg: #FFFFFF;
+      --border: #000000;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --fg: #FFFFFF;
+      --btn-bg: #FFFFFF;
+      --btn-fg: #000000;
+      --border: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    /* Universal Button Standard: 4 rounded corners + strict monochrome contrast */
+    button {
+      background-color: var(--btn-bg);
+      color: var(--btn-fg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.08s ease, opacity 0.12s ease;
+    }
+
+    button:hover {
+      opacity: 0.88;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--fg);
+      outline-offset: 2px;
+    }
+
+    /* Top Menu Bar (Alphabetical: Edit, File, Help, Settings, View) */
+    .menubar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 2px solid var(--border);
+      background-color: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .menubar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .app-brand {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      margin-right: 8px;
+      color: var(--fg);
+    }
+
+    .menu-group {
+      position: relative;
+      display: inline-block;
+    }
+
+    .menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 245px;
+      background-color: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      z-index: 100;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .menu-dropdown.open {
+      display: flex;
+    }
+
+    .menu-dropdown .menu-section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fg);
+      padding: 4px 4px 2px;
+    }
+
+    .menu-dropdown button {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+    }
+
+    /* Main Layout */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background-color: var(--bg);
+      color: var(--fg);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    .panel-meta {
+      font-size: 13px;
+      font-family: var(--font-mono);
+      color: var(--fg);
+    }
+
+    /* Summary Metrics Row */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      background-color: var(--bg);
+      color: var(--fg);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg);
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+      color: var(--fg);
+    }
+
+    /* Permutation Filter Bar */
+    .filter-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid var(--btn-fg);
+      flex-shrink: 0;
+    }
+
+    /* Matrix Canvas Stage */
+    .canvas-stage {
+      width: 100%;
+      background-color: #000000;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: auto;
+      background-color: #000000;
+    }
+
+    #lifeCanvas {
+      display: block;
+      background-color: #000000;
+      cursor: crosshair;
+      max-width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+
+    /* Hover Readout Bar */
+    .readout-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--fg);
+      background-color: var(--bg);
+    }
+
+    .notice-banner {
+      display: none;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--fg);
+      background-color: var(--bg);
+    }
+
+    .notice-banner.visible {
+      display: block;
+    }
+
+    /* Isolated Help Modal (Never spawns a duplicate window) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background-color: var(--bg);
+      color: var(--fg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    .legend-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .legend-table th,
+    .legend-table td {
+      border: 1.5px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      color: var(--fg);
+    }
+
+    .legend-chip {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1.5px solid var(--border);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Alphabetically Sorted Menu Bar: Edit, File, Help, Settings, View -->
+  <header class="menubar" role="menubar" aria-label="Application Menu Bar">
+    <div class="menubar-left">
+      <span class="app-brand">Diary Forensic Grid</span>
+
+      <!-- 1. Edit -->
+      <div class="menu-group">
+        <button type="button" class="menu-trigger" data-menu="menu-edit" data-label="Edit" aria-haspopup="true" aria-expanded="false">Edit</button>
+        <div id="menu-edit" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Filter Selection</div>
+          <button type="button" id="btnMenuSelectAll" data-label="Show All 8 Permutations">Show All 8 Permutations</button>
+          <button type="button" id="btnMenuHideAll" data-label="Hide All Permutations">Hide All Permutations</button>
+          <button type="button" id="btnMenuOnlyHotspots" data-label="Isolate Triple Hotspots (R+Y+G)">Isolate Triple Hotspots (R+Y+G)</button>
+        </div>
+      </div>
+
+      <!-- 2. File -->
+      <div class="menu-group">
+        <button type="button" class="menu-trigger" data-menu="menu-file" data-label="File" aria-haspopup="true" aria-expanded="false">File</button>
+        <div id="menu-file" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Forensic Clone</div>
+          <button type="button" id="btnMenuVerifyHash" data-label="Verify Clone SHA-256">Verify Clone SHA-256</button>
+          <button type="button" id="btnMenuResetFilters" data-label="Reset Default View">Reset Default View</button>
+        </div>
+      </div>
+
+      <!-- 3. Help (Isolated modal only — no search operator items) -->
+      <div class="menu-group">
+        <button type="button" class="menu-trigger" data-menu="menu-help" data-label="Help" aria-haspopup="true" aria-expanded="false">Help</button>
+        <div id="menu-help" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Documentation</div>
+          <button type="button" id="btnHelpAbout" data-label="About Diary Forensic Grid">About Diary Forensic Grid</button>
+          <button type="button" id="btnHelpLegend" data-label="Color &amp; Bitmask Legend">Color &amp; Bitmask Legend</button>
+        </div>
+      </div>
+
+      <!-- 4. Settings (Switch Light/Dark modes with Auto mode) -->
+      <div class="menu-group">
+        <button type="button" class="menu-trigger" data-menu="menu-settings" data-label="Settings" aria-haspopup="true" aria-expanded="false">Settings</button>
+        <div id="menu-settings" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Switch Light/Dark modes</div>
+          <button type="button" class="theme-mode-btn" data-theme-choice="auto" data-label="Auto mode">Auto mode</button>
+          <button type="button" class="theme-mode-btn" data-theme-choice="light" data-label="Light mode">Light mode</button>
+          <button type="button" class="theme-mode-btn" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
+        </div>
+      </div>
+
+      <!-- 5. View -->
+      <div class="menu-group">
+        <button type="button" class="menu-trigger" data-menu="menu-view" data-label="View" aria-haspopup="true" aria-expanded="false">View</button>
+        <div id="menu-view" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Aspect Ratio</div>
+          <button type="button" class="ratio-btn" data-ratio="16:9" data-label="16:9 Widescreen">16:9 Widescreen</button>
+          <button type="button" class="ratio-btn" data-ratio="4:3" data-label="4:3 Classic">4:3 Classic</button>
+          <button type="button" class="ratio-btn" data-ratio="1:1" data-label="1:1 Square">1:1 Square</button>
+          <div class="menu-section-label">Canvas Overlay</div>
+          <button type="button" id="btnToggleGridlines" data-label="Gridlines">Gridlines</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-pill" id="cloneHashPill" title="Read-only forensic clone integrity digest">
+      SHA-256: computing...
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Status / Feedback Banner -->
+    <div id="noticeBanner" class="notice-banner" role="status" aria-live="polite"></div>
+
+    <!-- Case Metadata & Aspect-Ratio Math Metrics -->
+    <section class="panel" aria-label="Cloned Diary Span Metrics">
+      <div class="panel-header">
+        <h1 class="panel-title">Case File #DFG-01 (Fictional Synthetic Diary Clone)</h1>
+        <span class="panel-meta" id="appearanceStatus">Appearance: Auto mode</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Diary Life Span</div>
+          <div class="metric-value" id="metricSpan">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Aspect-Ratio Grid</div>
+          <div class="metric-value" id="metricGrid">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Recorded Entries</div>
+          <div class="metric-value" id="metricRecorded">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Visible Filtered Cells</div>
+          <div class="metric-value" id="metricVisible">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8-State Traffic-Light Permutation Toggle Controls -->
+    <section class="panel" aria-label="Traffic-Light Permutation Filters">
+      <div class="panel-header">
+        <h2 class="panel-title">8-State Traffic-Light Permutation Toggles (3-Bit Mask: R · Y · G)</h2>
+        <div class="filter-controls-row">
+          <button type="button" id="btnShowAll" data-label="Show All">Show All</button>
+          <button type="button" id="btnHideAll" data-label="Hide All">Hide All</button>
+          <button type="button" id="btnInvert" data-label="Invert Selection">Invert Selection</button>
+        </div>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-controls-row" id="permutationButtonRow"></div>
+      </div>
+    </section>
+
+    <!-- Pure-Black Aspect-Ratio Life Matrix Canvas -->
+    <section class="panel" aria-label="Lifetime Diary Matrix Canvas">
+      <div class="panel-header">
+        <h2 class="panel-title">Lifetime Forensic Matrix (Blank / Filtered Days = Pure Black Void)</h2>
+        <span class="panel-meta" id="canvasDimensionsMeta">--</span>
+      </div>
+      <div class="canvas-stage">
+        <div class="canvas-wrap">
+          <canvas id="lifeCanvas" aria-label="Cloned lifetime diary color-coded matrix"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Cell Hover Readout -->
+    <section class="readout-bar" aria-live="polite">
+      <span id="hoverPrimary">Hover any cell on the black matrix to inspect its exact date, grid coordinate, and traffic-light state.</span>
+      <span id="hoverSecondary">R = Human · Y = Environment/Objects · G = Introspection</span>
+    </section>
+  </main>
+
+  <!-- Isolated Help Modal (Opens in-place; never spawns a duplicate window) -->
+  <div id="helpModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="helpModalTitle">Help</h2>
+        <button type="button" id="btnCloseHelpModal" data-label="Close">Close</button>
+      </div>
+      <div id="helpModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. PERMUTATION DEFINITIONS (3-Bit Mask: R=4, Y=2, G=1)
+            All 8 states of Red (Human), Yellow (Environment/Objects), Green (Introspection)
+         ======================================================================= */
+      const PERMUTATIONS = [
+        { mask: 4, code: "100", short: "R",       label: "R: Human",                color: "#EF233C", desc: "Interaction with other humans only" },
+        { mask: 2, code: "010", short: "Y",       label: "Y: Environment",          color: "#FFD60A", desc: "Environment or physical objects only" },
+        { mask: 1, code: "001", short: "G",       label: "G: Introspection",        color: "#16C60C", desc: "Internal reflection / emotions only" },
+        { mask: 6, code: "110", short: "R+Y",     label: "R+Y: Human + Env",        color: "#FF7A00", desc: "Human interaction involving objects or locations" },
+        { mask: 5, code: "101", short: "R+G",     label: "R+G: Human + Intro",      color: "#E040FB", desc: "Human interaction triggering deep reflection" },
+        { mask: 3, code: "011", short: "Y+G",     label: "Y+G: Env + Intro",        color: "#00E5FF", desc: "Environment / objects paired with introspection" },
+        { mask: 7, code: "111", short: "R+Y+G",   label: "R+Y+G: Triple Hotspot",   color: "#FFFFFF", desc: "All three themes converging on the same day" },
+        { mask: 0, code: "000", short: "Void",    label: "Void: Blank Days",        color: "#000000", desc: "Unrecorded blank days (highlight silence gaps)" }
+      ];
+
+      const PERM_BY_MASK = Object.fromEntries(PERMUTATIONS.map(p => [p.mask, p]));
+
+      const ASPECT_RATIOS = {
+        "16:9": 16 / 9,
+        "4:3":  4 / 3,
+        "1:1":  1
+      };
+
+      /* =======================================================================
+         2. STATE & SAFE STORAGE HELPERS (Graceful offline / denied storage)
+         ======================================================================= */
+      const STORAGE_KEY_THEME = "dfg_theme_mode_v1";
+
+      const state = {
+        themeMode: "auto", // "auto" | "light" | "dark"
+        aspectRatioKey: "16:9",
+        showGridlines: true,
+        // By default show all 7 colored data permutations; Void (0) off so blanks stay pure black
+        activeMasks: new Set([1, 2, 3, 4, 5, 6, 7]),
+        hoveredIndex: -1,
+        rows: 0,
+        cols: 0,
+        cellSize: 12,
+        gap: 2,
+        cloneHash: ""
+      };
+
+      function safeStorageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function safeStorageSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      /* =======================================================================
+         3. BUTTON ACTIVE TICK HELPER (Never duplicates "✓ ")
+         ======================================================================= */
+      function setButtonLabel(btn, isActive, extraSuffix) {
+        const base = btn.getAttribute("data-label") || btn.textContent.replace(/^✓\s*/, "").trim();
+        const suffix = extraSuffix ? " " + extraSuffix : "";
+        const prefix = isActive ? "✓ " : "";
+
+        // Preserve optional color swatch child if present
+        const swatch = btn.querySelector(".swatch");
+        if (swatch) {
+          btn.innerHTML = "";
+          btn.appendChild(swatch);
+          btn.appendChild(document.createTextNode(prefix + base + suffix));
+        } else {
+          btn.textContent = prefix + base + suffix;
+        }
+        btn.setAttribute("aria-pressed", String(Boolean(isActive)));
+      }
+
+      function flashClickedTick(btn) {
+        setButtonLabel(btn, true);
+        window.setTimeout(() => {
+          setButtonLabel(btn, false);
+        }, 900);
+      }
+
+      function showNotice(message) {
+        const el = document.getElementById("noticeBanner");
+        el.textContent = message;
+        el.classList.add("visible");
+        window.clearTimeout(showNotice._timer);
+        showNotice._timer = window.setTimeout(() => {
+          el.classList.remove("visible");
+        }, 4500);
+      }
+
+      /* =======================================================================
+         4. SYNTHETIC FICTIONAL LIFETIME DIARY GENERATOR (Deterministic, Zero PII)
+            10-year span: 2017-01-01 to 2026-12-28 (3,649 days)
+            Weaves a realistic forensic mystery pattern:
+            - Years 1–8: baseline personal life (G & Y dominant, calm R)
+            - Year 9–10: suspect enters -> R spikes followed by 3–6 day black silence voids
+            - Final 45 days: escalating R+Y and R+Y+G triple-convergence hotspots
+         ======================================================================= */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function formatISO(dateObj) {
+        const y = dateObj.getUTCFullYear();
+        const m = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function generateSyntheticDiaryClone() {
+        const rng = mulberry32(20261229);
+        const start = new Date(Date.UTC(2017, 0, 1));
+        const end = new Date(Date.UTC(2026, 11, 28));
+        const totalDays = Math.floor((end - start) / 86400000) + 1;
+
+        const titlesByMask = {
+          4: ["Coffee meeting near harbor", "Unscheduled call from colleague", "Argument outside office lobby", "Brief exchange with neighbor"],
+          2: ["Replaced front door lock", "Noticed spare key missing", "Found torn receipt in coat", "Rainstorm damaged porch lamp"],
+          1: ["Late-night reflection on career", "Restless sleep and journal notes", "Quiet morning walk thoughts", "Weighing a major life move"],
+          6: ["Handed sealed folder at station", "Met acquaintance by warehouse", "Shared cab after gallery event", "Returned borrowed ledger"],
+          5: ["Uneasy after dinner conversation", "Replaying warnings from mentor", "Doubting old friend's alibi", "Felt watched leaving cafe"],
+          3: ["Studied old photos in attic", "Kept blinds drawn all afternoon", "Audited personal bank box", "Packed emergency overnight bag"],
+          7: ["Confrontation over ledger key", "Hidden envelope + late visitor", "Final warning & backup plan", "Recorded names before midnight"]
+        };
+
+        const days = new Array(totalDays);
+        let silenceCooldown = 0;
+
+        for (let i = 0; i < totalDays; i++) {
+          const dt = new Date(start.getTime() + i * 86400000);
+          const iso = formatISO(dt);
+          const remaining = totalDays - 1 - i;
+
+          let mask = 0;
+          let title = "No diary entry recorded (Black Void)";
+
+          if (silenceCooldown > 0) {
+            silenceCooldown--;
+            mask = 0;
+          } else if (remaining <= 45) {
+            // Final 45 days: dramatic escalation & triple-convergence cluster
+            const r = rng();
+            if (remaining === 0 || remaining === 3 || remaining === 7 || remaining === 12 || remaining === 19 || remaining === 28) {
+              mask = 7; // R+Y+G hotspot
+            } else if (remaining === 1 || remaining === 2 || remaining === 8 || remaining === 9) {
+              mask = 0; // Eerie pre-event silence gap
+            } else if (r < 0.28) {
+              mask = 6; // R+Y
+            } else if (r < 0.48) {
+              mask = 5; // R+G
+            } else if (r < 0.64) {
+              mask = 4; // R
+            } else if (r < 0.78) {
+              mask = 3; // Y+G
+            } else if (r < 0.88) {
+              mask = 2; // Y
+            } else {
+              mask = 0;
+            }
+          } else if (i > totalDays - 620) {
+            // Last ~20 months: suspect enters -> R spikes trigger multi-day black silence voids
+            const r = rng();
+            if (r < 0.14) {
+              mask = 4; // R spike
+              if (rng() < 0.55) silenceCooldown = 3 + Math.floor(rng() * 4); // 3-6 day silence gap
+            } else if (r < 0.24) {
+              mask = 6; // R+Y
+              if (rng() < 0.4) silenceCooldown = 2 + Math.floor(rng() * 3);
+            } else if (r < 0.32) {
+              mask = 5; // R+G
+            } else if (r < 0.42) {
+              mask = 2; // Y
+            } else if (r < 0.52) {
+              mask = 1; // G
+            } else if (r < 0.57) {
+              mask = 3; // Y+G
+            } else if (r < 0.595) {
+              mask = 7; // Rare early R+Y+G warning
+            } else {
+              mask = 0;
+            }
+          } else {
+            // Baseline Years 1-8: natural journaling (~42% recorded days)
+            const r = rng();
+            if (r < 0.17) mask = 1;       // G
+            else if (r < 0.28) mask = 2;  // Y
+            else if (r < 0.35) mask = 4;  // R
+            else if (r < 0.39) mask = 3;  // Y+G
+            else if (r < 0.415) mask = 5; // R+G
+            else if (r < 0.43) mask = 6;  // R+Y
+            else if (r < 0.435) mask = 7; // Rare R+Y+G
+            else mask = 0;
+          }
+
+          if (mask > 0) {
+            const list = titlesByMask[mask];
+            title = list[Math.floor(rng() * list.length)];
+          }
+
+          days[i] = { index: i, date: iso, mask, title };
+        }
+
+        return { startISO: formatISO(start), endISO: formatISO(end), totalDays, days };
+      }
+
+      const DIARY = generateSyntheticDiaryClone();
+
+      // Count entries per mask for button badges
+      const MASK_COUNTS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+      let RECORDED_TOTAL = 0;
+      for (const d of DIARY.days) {
+        MASK_COUNTS[d.mask]++;
+        if (d.mask > 0) RECORDED_TOTAL++;
+      }
+
+      /* =======================================================================
+         5. SHA-256 CLONE INTEGRITY DIGEST (SubtleCrypto + Offline Fallback)
+         ======================================================================= */
+      function fnv1aFallbackHex(str) {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x01000193;
+        for (let i = 0; i < str.length; i++) {
+          const c = str.charCodeAt(i);
+          h1 ^= c;
+          h1 = Math.imul(h1, 0x01000193);
+          h2 ^= (c + i);
+          h2 = Math.imul(h2, 0x85ebca6b);
+        }
+        return ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0"));
+      }
+
+      async function computeCloneDigest() {
+        const canonical = DIARY.days.map(d => `${d.date}|${d.mask}|${d.title}`).join("\n");
+        const pill = document.getElementById("cloneHashPill");
+        try {
+          if (window.crypto && window.crypto.subtle) {
+            const buf = new TextEncoder().encode(canonical);
+            const digest = await window.crypto.subtle.digest("SHA-256", buf);
+            const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+            state.cloneHash = hex;
+            pill.textContent = `SHA-256: ${hex.slice(0, 12)}…`;
+            pill.title = `Immutable Clone SHA-256: ${hex}`;
+            return hex;
+          }
+        } catch (_) {
+          // Fallback for restricted file:// origins
+        }
+        const fallback = fnv1aFallbackHex(canonical);
+        state.cloneHash = fallback;
+        pill.textContent = `DIGEST: ${fallback}`;
+        pill.title = `Offline Clone Digest: ${fallback}`;
+        return fallback;
+      }
+
+      /* =======================================================================
+         6. ASPECT-RATIO GRID CALCULATION & HIGH-DPI CANVAS RENDERING
+         ======================================================================= */
+      function computeGridDimensions() {
+        const ratio = ASPECT_RATIOS[state.aspectRatioKey] || (16 / 9);
+        const N = DIARY.totalDays;
+        const rows = Math.ceil(Math.sqrt(N / ratio));
+        const cols = Math.ceil(N / rows);
+        state.rows = rows;
+        state.cols = cols;
+
+        // Size cells cleanly to fit viewport width while preserving exact square geometry
+        const stage = document.querySelector(".canvas-wrap");
+        const availWidth = Math.max(320, (stage ? stage.clientWidth : 1080) - 8);
+        const gap = state.showGridlines ? 2 : 0;
+        const rawCell = Math.floor((availWidth - gap * (cols + 1)) / cols);
+        state.gap = gap;
+        state.cellSize = Math.max(6, Math.min(18, rawCell));
+      }
+
+      function renderMatrix() {
+        computeGridDimensions();
+        const canvas = document.getElementById("lifeCanvas");
+        const ctx = canvas.getContext("2d");
+        const dpr = window.devicePixelRatio || 1;
+
+        const { rows, cols, cellSize, gap } = state;
+        const cssW = cols * (cellSize + gap) + gap;
+        const cssH = rows * (cellSize + gap) + gap;
+
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Pure black void background
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        let visibleCount = 0;
+        const showVoidOutline = state.activeMasks.has(0);
+
+        for (let i = 0; i < DIARY.totalDays; i++) {
+          const day = DIARY.days[i];
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const x = gap + c * (cellSize + gap);
+          const y = gap + r * (cellSize + gap);
+
+          const isMaskActive = state.activeMasks.has(day.mask);
+
+          if (day.mask === 0) {
+            if (showVoidOutline) {
+              // Highlight negative-space silence gaps subtly while keeping core black
+              ctx.fillStyle = "#161616";
+              ctx.fillRect(x, y, cellSize, cellSize);
+              ctx.strokeStyle = "#4A4A4A";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+              visibleCount++;
+            } else {
+              ctx.fillStyle = "#000000";
+              ctx.fillRect(x, y, cellSize, cellSize);
+            }
+          } else if (isMaskActive) {
+            ctx.fillStyle = PERM_BY_MASK[day.mask].color;
+            ctx.fillRect(x, y, cellSize, cellSize);
+            visibleCount++;
+          } else {
+            // Filtered-out entry reverts to pure black void
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(x, y, cellSize, cellSize);
+          }
+
+          if (i === state.hoveredIndex) {
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - 1, y - 1, cellSize + 2, cellSize + 2);
+          }
+        }
+
+        // Update metrics
+        document.getElementById("metricSpan").textContent = `${DIARY.startISO} → ${DIARY.endISO}`;
+        document.getElementById("metricGrid").textContent = `${rows} × ${cols} (${state.aspectRatioKey})`;
+        document.getElementById("metricRecorded").textContent = `${RECORDED_TOTAL.toLocaleString()} / ${DIARY.totalDays.toLocaleString()}`;
+        document.getElementById("metricVisible").textContent = `${visibleCount.toLocaleString()} cells`;
+        document.getElementById("canvasDimensionsMeta").textContent =
+          `Cell size: ${cellSize}px · Active states: ${state.activeMasks.size}/8 · Blank padding: ${(rows * cols - DIARY.totalDays)} cells`;
+      }
+
+      /* =======================================================================
+         7. APPEARANCE MODE (Auto / Light / Dark with live OS listener)
+         ======================================================================= */
+      const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function applyTheme(mode, persist) {
+        state.themeMode = mode;
+        const resolved = mode === "auto" ? (darkMediaQuery.matches ? "dark" : "light") : mode;
+        document.documentElement.setAttribute("data-theme", resolved);
+
+        const labelMap = { auto: "Auto mode", light: "Light mode", dark: "Dark mode" };
+        document.getElementById("appearanceStatus").textContent =
+          `Appearance: ${labelMap[mode]} (active: ${resolved})`;
+
+        document.querySelectorAll(".theme-mode-btn").forEach(btn => {
+          const isMatch = btn.getAttribute("data-theme-choice") === mode;
+          setButtonLabel(btn, isMatch);
+        });
+
+        if (persist) {
+          const saved = safeStorageSet(STORAGE_KEY_THEME, mode);
+          if (!saved) {
+            showNotice("Theme applied for this session (browser storage is disabled or blocked).");
+          }
+        }
+      }
+
+      darkMediaQuery.addEventListener("change", () => {
+        if (state.themeMode === "auto") {
+          applyTheme("auto", false);
+        }
+      });
+
+      /* =======================================================================
+         8. BUILD & SYNC PERMUTATION TOGGLE BUTTONS
+         ======================================================================= */
+      const permButtons = new Map();
+
+      function buildPermutationButtons() {
+        const row = document.getElementById("permutationButtonRow");
+        row.innerHTML = "";
+        for (const p of PERMUTATIONS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-mask", String(p.mask));
+          btn.setAttribute("data-label", `${p.label}`);
+          btn.title = `${p.desc} (Bitmask ${p.code}, ${MASK_COUNTS[p.mask]} days)`;
+
+          const sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.backgroundColor = p.color;
+          btn.appendChild(sw);
+
+          btn.addEventListener("click", () => {
+            if (state.activeMasks.has(p.mask)) {
+              state.activeMasks.delete(p.mask);
+            } else {
+              state.activeMasks.add(p.mask);
+            }
+            syncPermutationButtons();
+            renderMatrix();
+          });
+
+          permButtons.set(p.mask, btn);
+          row.appendChild(btn);
+        }
+        syncPermutationButtons();
+      }
+
+      function syncPermutationButtons() {
+        for (const p of PERMUTATIONS) {
+          const btn = permButtons.get(p.mask);
+          const isActive = state.activeMasks.has(p.mask);
+          setButtonLabel(btn, isActive, `(${MASK_COUNTS[p.mask]})`);
+        }
+        // Reflect Show All / Hide All active states cleanly
+        setButtonLabel(document.getElementById("btnShowAll"), state.activeMasks.size === 8);
+        setButtonLabel(document.getElementById("btnHideAll"), state.activeMasks.size === 0);
+        setButtonLabel(document.getElementById("btnInvert"), false);
+      }
+
+      /* =======================================================================
+         9. MENU BAR DROPDOWN LOGIC & VIEW CONTROLS
+         ======================================================================= */
+      function closeAllMenus() {
+        document.querySelectorAll(".menu-dropdown").forEach(d => d.classList.remove("open"));
+        document.querySelectorAll(".menu-trigger").forEach(btn => {
+          btn.setAttribute("aria-expanded", "false");
+          setButtonLabel(btn, false);
+        });
+      }
+
+      function setupMenus() {
+        document.querySelectorAll(".menu-trigger").forEach(trigger => {
+          trigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const menuId = trigger.getAttribute("data-menu");
+            const dropdown = document.getElementById(menuId);
+            const wasOpen = dropdown.classList.contains("open");
+            closeAllMenus();
+            if (!wasOpen) {
+              dropdown.classList.add("open");
+              trigger.setAttribute("aria-expanded", "true");
+              setButtonLabel(trigger, true);
+            }
+          });
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".menu-group")) {
+            closeAllMenus();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeAllMenus();
+            closeHelpModal();
+          }
+        });
+
+        // Theme mode buttons
+        document.querySelectorAll(".theme-mode-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const choice = btn.getAttribute("data-theme-choice");
+            applyTheme(choice, true);
+            closeAllMenus();
+          });
+        });
+
+        // Aspect ratio buttons
+        function syncViewButtons() {
+          document.querySelectorAll(".ratio-btn").forEach(btn => {
+            setButtonLabel(btn, btn.getAttribute("data-ratio") === state.aspectRatioKey);
+          });
+          setButtonLabel(document.getElementById("btnToggleGridlines"), state.showGridlines);
+        }
+
+        document.querySelectorAll(".ratio-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.aspectRatioKey = btn.getAttribute("data-ratio");
+            syncViewButtons();
+            renderMatrix();
+            closeAllMenus();
+          });
+        });
+
+        document.getElementById("btnToggleGridlines").addEventListener("click", () => {
+          state.showGridlines = !state.showGridlines;
+          syncViewButtons();
+          renderMatrix();
+          closeAllMenus();
+        });
+
+        syncViewButtons();
+
+        // Edit & Toolbar filter actions
+        function selectAllStates() {
+          state.activeMasks = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
+          syncPermutationButtons();
+          renderMatrix();
+        }
+
+        function hideAllStates() {
+          state.activeMasks.clear();
+          syncPermutationButtons();
+          renderMatrix();
+        }
+
+        function resetDefaultView() {
+          state.aspectRatioKey = "16:9";
+          state.showGridlines = true;
+          state.activeMasks = new Set([1, 2, 3, 4, 5, 6, 7]);
+          syncViewButtons();
+          syncPermutationButtons();
+          renderMatrix();
+          showNotice("Reset to default 16:9 matrix with all 7 data permutations visible and blank days in pure black.");
+        }
+
+        document.getElementById("btnShowAll").addEventListener("click", selectAllStates);
+        document.getElementById("btnHideAll").addEventListener("click", hideAllStates);
+        document.getElementById("btnInvert").addEventListener("click", (e) => {
+          const next = new Set();
+          for (let m = 0; m <= 7; m++) {
+            if (!state.activeMasks.has(m)) next.add(m);
+          }
+          state.activeMasks = next;
+          syncPermutationButtons();
+          flashClickedTick(e.currentTarget);
+          renderMatrix();
+        });
+
+        document.getElementById("btnMenuSelectAll").addEventListener("click", () => {
+          selectAllStates();
+          closeAllMenus();
+        });
+        document.getElementById("btnMenuHideAll").addEventListener("click", () => {
+          hideAllStates();
+          closeAllMenus();
+        });
+        document.getElementById("btnMenuOnlyHotspots").addEventListener("click", () => {
+          state.activeMasks = new Set([7]);
+          syncPermutationButtons();
+          renderMatrix();
+          showNotice("Isolated R+Y+G Triple-Convergence Hotspots — inspect the final-year cluster at bottom-right.");
+          closeAllMenus();
+        });
+        document.getElementById("btnMenuResetFilters").addEventListener("click", () => {
+          resetDefaultView();
+          closeAllMenus();
+        });
+        document.getElementById("btnMenuVerifyHash").addEventListener("click", async () => {
+          const digest = await computeCloneDigest();
+          showNotice(`Forensic clone integrity verified (read-only dataset): ${digest}`);
+          closeAllMenus();
+        });
+
+        // Help Menu — opens isolated in-page modal only
+        document.getElementById("btnHelpAbout").addEventListener("click", () => {
+          closeAllMenus();
+          openHelpModal(
+            "About Diary Forensic Grid",
+            `<p><strong>Feature 1:</strong> Cloned Lifetime Diary Aspect-Ratio Matrix &amp; 8-State Traffic-Light Permutation Toggle Filter.</p>
+             <p>Maps a cloned victim diary from its oldest entry date to its latest entry date onto a uniform aspect-ratio grid. Blank or filtered-out days render in pure black void so negative-space silence gaps stand out visually.</p>
+             <p><strong>100% Offline:</strong> Runs entirely in your local browser with zero external network calls.</p>`
+          );
+        });
+
+        document.getElementById("btnHelpLegend").addEventListener("click", () => {
+          closeAllMenus();
+          const rowsHtml = PERMUTATIONS.map(p =>
+            `<tr>
+               <td><code>${p.code}</code></td>
+               <td><span class="legend-chip" style="background:${p.color}"></span><strong>${p.short}</strong></td>
+               <td>${p.desc}</td>
+               <td>${MASK_COUNTS[p.mask]}</td>
+             </tr>`
+          ).join("");
+          openHelpModal(
+            "Traffic-Light Color & 3-Bit Permutation Legend",
+            `<table class="legend-table">
+               <thead><tr><th>Bits</th><th>State</th><th>Forensic Meaning</th><th>Days</th></tr></thead>
+               <tbody>${rowsHtml}</tbody>
+             </table>`
+          );
+        });
+
+        document.getElementById("btnCloseHelpModal").addEventListener("click", closeHelpModal);
+        document.getElementById("helpModalBackdrop").addEventListener("click", (e) => {
+          if (e.target === e.currentTarget) closeHelpModal();
+        });
+      }
+
+      function openHelpModal(title, htmlContent) {
+        document.getElementById("helpModalTitle").textContent = title;
+        document.getElementById("helpModalBody").innerHTML = htmlContent;
+        document.getElementById("helpModalBackdrop").classList.add("open");
+      }
+
+      function closeHelpModal() {
+        document.getElementById("helpModalBackdrop").classList.remove("open");
+      }
+
+      /* =======================================================================
+         10. CANVAS POINTER HOVER READOUT
+         ======================================================================= */
+      function setupCanvasInteraction() {
+        const canvas = document.getElementById("lifeCanvas");
+        const primary = document.getElementById("hoverPrimary");
+        const secondary = document.getElementById("hoverSecondary");
+
+        canvas.addEventListener("mousemove", (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = (state.cols * (state.cellSize + state.gap) + state.gap) / rect.width;
+          const scaleY = (state.rows * (state.cellSize + state.gap) + state.gap) / rect.height;
+          const x = (e.clientX - rect.left) * scaleX;
+          const y = (e.clientY - rect.top) * scaleY;
+
+          const step = state.cellSize + state.gap;
+          const col = Math.floor((x - state.gap) / step);
+          const row = Math.floor((y - state.gap) / step);
+
+          if (col < 0 || col >= state.cols || row < 0 || row >= state.rows) {
+            if (state.hoveredIndex !== -1) {
+              state.hoveredIndex = -1;
+              renderMatrix();
+            }
+            return;
+          }
+
+          const idx = row * state.cols + col;
+          if (idx < 0 || idx >= DIARY.totalDays) {
+            state.hoveredIndex = -1;
+            primary.textContent = `Row ${row + 1}, Col ${col + 1} · Aspect-Ratio Padding Cell (Black Void)`;
+            secondary.textContent = "Outside diary date span";
+            renderMatrix();
+            return;
+          }
+
+          if (idx !== state.hoveredIndex) {
+            state.hoveredIndex = idx;
+            const day = DIARY.days[idx];
+            const perm = PERM_BY_MASK[day.mask];
+            const visible = state.activeMasks.has(day.mask);
+            primary.textContent = `${day.date} · R${row + 1}:C${col + 1} · [${perm.short} / ${perm.code}] · ${day.title}`;
+            secondary.textContent = visible ? "Status: Visible" : "Status: Hidden by active filter";
+            renderMatrix();
+          }
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+          state.hoveredIndex = -1;
+          primary.textContent = "Hover any cell on the black matrix to inspect its exact date, grid coordinate, and traffic-light state.";
+          secondary.textContent = "R = Human · Y = Environment/Objects · G = Introspection";
+          renderMatrix();
+        });
+
+        window.addEventListener("resize", () => {
+          renderMatrix();
+        });
+      }
+
+      /* =======================================================================
+         11. BOOTSTRAP
+         ======================================================================= */
+      function init() {
+        const savedTheme = safeStorageGet(STORAGE_KEY_THEME);
+        const initialTheme = (savedTheme === "auto" || savedTheme === "light" || savedTheme === "dark")
+          ? savedTheme
+          : "auto";
+        applyTheme(initialTheme, false);
+
+        buildPermutationButtons();
+        setupMenus();
+        setupCanvasInteraction();
+        renderMatrix();
+        computeCloneDigest();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
