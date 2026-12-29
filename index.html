@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diary Forensic Grid — Feature 4: Custom Diary Import &amp; Excel Export</title>
+  <title>Sabletess — Forensic Lifetime Diary Matrix</title>
   <style>
     /* =========================================================================
        MONOCHROME HIGH-CONTRAST DESIGN SYSTEM
@@ -560,7 +560,7 @@
   <!-- Alphabetically Sorted Menu Bar: Edit, File, Help, Settings, View -->
   <header class="menubar" role="menubar" aria-label="Application Menu Bar">
     <div class="menubar-left">
-      <span class="app-brand">Diary Forensic Grid</span>
+      <span class="app-brand">Sabletess</span>
 
       <!-- 1. Edit -->
       <div class="menu-group">
@@ -595,7 +595,7 @@
         <button type="button" class="menu-trigger" data-menu="menu-help" data-label="Help" aria-haspopup="true" aria-expanded="false">Help</button>
         <div id="menu-help" class="menu-dropdown" role="menu">
           <div class="menu-section-label">Documentation</div>
-          <button type="button" id="btnHelpAbout" data-label="About Diary Forensic Grid">About Diary Forensic Grid</button>
+          <button type="button" id="btnHelpAbout" data-label="About Sabletess">About Sabletess</button>
           <button type="button" id="btnHelpLegend" data-label="Color &amp; Bitmask Legend">Color &amp; Bitmask Legend</button>
         </div>
       </div>
@@ -1558,8 +1558,8 @@
         document.getElementById("btnHelpAbout").addEventListener("click", () => {
           closeAllMenus();
           openHelpModal(
-            "About Diary Forensic Grid",
-            `<p><strong>Feature 1:</strong> Cloned Lifetime Diary Aspect-Ratio Matrix &amp; 8-State Traffic-Light Permutation Toggle Filter.</p>
+            "About Sabletess",
+            `<p><strong>Sabletess:</strong> Cloned Lifetime Diary Aspect-Ratio Matrix, 8-State Traffic-Light Permutation Filter, Cell Inspector, AI Keyword Tag/Link Explorer, 6 Forensic Graphs, and Offline Excel/CSV Import &amp; Export.</p>
              <p>Maps a cloned victim diary from its oldest entry date to its latest entry date onto a uniform aspect-ratio grid. Blank or filtered-out days render in pure black void so negative-space silence gaps stand out visually.</p>
              <p><strong>100% Offline:</strong> Runs entirely in your local browser with zero external network calls.</p>`
           );
@@ -2474,7 +2474,7 @@
   <Worksheet ss:Name="Raw_Clone"><Table>${rawRowsXml}</Table></Worksheet>
 </Workbook>`;
 
-        const filename = `diary-forensic-grid-${state.aspectRatioKey.replace(":", "x")}.xls`;
+        const filename = `sabletess-grid-${state.aspectRatioKey.replace(":", "x")}.xls`;
         triggerDownload(filename, workbookXml, "application/vnd.ms-excel;charset=utf-8");
         showNotice(`Exported Excel workbook '${filename}' (${rows}×${cols} colored black-void grid + AI_Index + Raw_Clone).`);
       }
@@ -2503,7 +2503,7 @@
         }
 
         const csv = rowsOut.map(line => line.map(csvEscape).join(",")).join("\n");
-        const filename = "diary-forensic-ledger.csv";
+        const filename = "sabletess-ledger.csv";
         triggerDownload(filename, csv, "text/csv;charset=utf-8");
         showNotice(`Exported filtered CSV ledger '${filename}' (${rowsOut.length - 1} visible entries).`);
       }
@@ -2516,8 +2516,8 @@
           { date: "2026-02-02", text: "Late-night visitor knocked after blue sedan parked outside; hid backup ledger and felt shaken.", mask: 7, keywords: ["#blue-sedan", "#backup-ledger", "#late-visitor"] },
           { date: "2026-02-14", text: "Mentor warned me not to attend the warehouse meeting alone.", mask: 5, keywords: ["#mentor-warning", "#warehouse"] }
         ];
-        triggerDownload("sample-diary-template.json", JSON.stringify(sample, null, 2), "application/json;charset=utf-8");
-        showNotice("Downloaded 'sample-diary-template.json' — import it via Import Diary (.json/.csv) to test custom mapping.");
+        triggerDownload("sabletess-sample-diary.json", JSON.stringify(sample, null, 2), "application/json;charset=utf-8");
+        showNotice("Downloaded 'sabletess-sample-diary.json' — import it via Import Diary (.json/.csv) to test custom mapping.");
       }
 
       async function restoreBuiltInCase() {
