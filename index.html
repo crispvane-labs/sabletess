@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diary Forensic Grid — Feature 3: Cross-Disciplinary Forensic Graphs</title>
+  <title>Diary Forensic Grid — Feature 4: Custom Diary Import &amp; Excel Export</title>
   <style>
     /* =========================================================================
        MONOCHROME HIGH-CONTRAST DESIGN SYSTEM
@@ -578,7 +578,13 @@
       <div class="menu-group">
         <button type="button" class="menu-trigger" data-menu="menu-file" data-label="File" aria-haspopup="true" aria-expanded="false">File</button>
         <div id="menu-file" class="menu-dropdown" role="menu">
+          <div class="menu-section-label">Import &amp; Export</div>
+          <button type="button" id="btnMenuImportDiary" data-label="Import Diary (.json / .csv)">Import Diary (.json / .csv)</button>
+          <button type="button" id="btnMenuExportExcel" data-label="Export Excel Grid (.xls)">Export Excel Grid (.xls)</button>
+          <button type="button" id="btnMenuExportCsv" data-label="Export Clone Ledger (.csv)">Export Clone Ledger (.csv)</button>
+          <button type="button" id="btnMenuSampleTemplate" data-label="Download Sample Template (.json)">Download Sample Template (.json)</button>
           <div class="menu-section-label">Forensic Clone</div>
+          <button type="button" id="btnMenuRestoreBuiltIn" data-label="Restore Case #DFG-01">Restore Case #DFG-01</button>
           <button type="button" id="btnMenuVerifyHash" data-label="Verify Clone SHA-256">Verify Clone SHA-256</button>
           <button type="button" id="btnMenuResetFilters" data-label="Reset Default View">Reset Default View</button>
         </div>
@@ -631,8 +637,15 @@
     <!-- Case Metadata & Aspect-Ratio Math Metrics -->
     <section class="panel" aria-label="Cloned Diary Span Metrics">
       <div class="panel-header">
-        <h1 class="panel-title">Case File #DFG-01 (Fictional Synthetic Diary Clone)</h1>
-        <span class="panel-meta" id="appearanceStatus">Appearance: Auto mode</span>
+        <h1 class="panel-title" id="caseHeaderTitle">Case File #DFG-01 (Fictional Synthetic Diary Clone)</h1>
+        <div class="filter-controls-row">
+          <input type="file" id="diaryFileInput" accept=".json,.csv,application/json,text/csv" style="display:none;" aria-label="Import custom diary file" />
+          <button type="button" id="btnImportDiary" data-label="Import Diary (.json/.csv)">Import Diary (.json/.csv)</button>
+          <button type="button" id="btnExportExcel" data-label="Export Excel Grid (.xls)">Export Excel Grid (.xls)</button>
+          <button type="button" id="btnExportCsv" data-label="Export CSV Ledger">Export CSV Ledger</button>
+          <button type="button" id="btnRestoreBuiltIn" data-label="Restore Case #DFG-01">Restore Case #DFG-01</button>
+          <span class="panel-meta" id="appearanceStatus">Appearance: Auto mode</span>
+        </div>
       </div>
       <div class="metrics-grid">
         <div class="metric-card">
@@ -1084,27 +1097,51 @@
         return { startISO: formatISO(start), endISO: formatISO(end), totalDays, days };
       }
 
-      const DIARY = generateSyntheticDiaryClone();
-
-      // Count entries per mask and build global AI Keyword Tag/Link index
-      const MASK_COUNTS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
-      const KEYWORD_INDEX = new Map();
+      const BUILTIN_DIARY = generateSyntheticDiaryClone();
+      let DIARY = BUILTIN_DIARY;
+      let MASK_COUNTS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+      let KEYWORD_INDEX = new Map();
       let RECORDED_TOTAL = 0;
-      for (const d of DIARY.days) {
-        MASK_COUNTS[d.mask]++;
-        if (d.mask > 0) RECORDED_TOTAL++;
-        for (const kw of d.keywords) {
-          if (!KEYWORD_INDEX.has(kw)) KEYWORD_INDEX.set(kw, []);
-          KEYWORD_INDEX.get(kw).push(d.index);
-        }
-      }
+      let PRIORITY_KEYWORDS = [];
 
-      // Highlight top forensic keywords in the Inspector panel
-      const PRIORITY_KEYWORDS = [
+      const BUILTIN_PRIORITY_ORDER = [
         "#midnight-visitor", "#sealed-ledger", "#harbor-locker", "#spare-key",
         "#blue-sedan", "#warehouse-pier", "#mentor-warning", "#bank-box",
         "#former-colleague", "#diary-leak", "#surveillance", "#physical-trace"
-      ].filter(k => KEYWORD_INDEX.has(k));
+      ];
+
+      function rebuildDiaryIndices(dataset, headerLabel) {
+        DIARY = dataset;
+        MASK_COUNTS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+        KEYWORD_INDEX = new Map();
+        RECORDED_TOTAL = 0;
+
+        for (const d of DIARY.days) {
+          MASK_COUNTS[d.mask]++;
+          if (d.mask > 0) RECORDED_TOTAL++;
+          for (const kw of d.keywords) {
+            if (!KEYWORD_INDEX.has(kw)) KEYWORD_INDEX.set(kw, []);
+            KEYWORD_INDEX.get(kw).push(d.index);
+          }
+        }
+
+        const matchedBuiltIn = BUILTIN_PRIORITY_ORDER.filter(k => KEYWORD_INDEX.has(k));
+        if (matchedBuiltIn.length >= 6) {
+          PRIORITY_KEYWORDS = matchedBuiltIn;
+        } else {
+          PRIORITY_KEYWORDS = Array.from(KEYWORD_INDEX.entries())
+            .sort((a, b) => b[1].length - a[1].length)
+            .slice(0, 12)
+            .map(([k]) => k);
+        }
+
+        const titleEl = document.getElementById("caseHeaderTitle");
+        if (titleEl && headerLabel) {
+          titleEl.textContent = headerLabel;
+        }
+      }
+
+      rebuildDiaryIndices(BUILTIN_DIARY, "Case File #DFG-01 (Fictional Synthetic Diary Clone)");
 
       /* =======================================================================
          5. SHA-256 CLONE INTEGRITY DIGEST (SubtleCrypto + Offline Fallback)
@@ -1495,6 +1532,26 @@
           const digest = await computeCloneDigest();
           showNotice(`Forensic clone integrity verified (read-only dataset): ${digest}`);
           closeAllMenus();
+        });
+        document.getElementById("btnMenuImportDiary").addEventListener("click", () => {
+          closeAllMenus();
+          triggerDiaryImportPicker();
+        });
+        document.getElementById("btnMenuExportExcel").addEventListener("click", () => {
+          closeAllMenus();
+          exportExcelWorkbook();
+        });
+        document.getElementById("btnMenuExportCsv").addEventListener("click", () => {
+          closeAllMenus();
+          exportCsvLedger();
+        });
+        document.getElementById("btnMenuSampleTemplate").addEventListener("click", () => {
+          closeAllMenus();
+          downloadSampleTemplateJson();
+        });
+        document.getElementById("btnMenuRestoreBuiltIn").addEventListener("click", () => {
+          closeAllMenus();
+          restoreBuiltInCase();
         });
 
         // Help Menu — opens isolated in-page modal only
@@ -2109,7 +2166,406 @@
       }
 
       /* =======================================================================
-         12. CANVAS POINTER HOVER & CLICK SELECTION
+         12. FEATURE 4: CUSTOM DIARY IMPORT (.JSON / .CSV) & EXCEL/CSV EXPORT
+         ======================================================================= */
+      function autoCategorizeEntryText(text) {
+        const lower = (text || "").toLowerCase();
+        const hasR = /\b(met|called|spoke|argued|friend|colleague|neighbor|mentor|visitor|told|asked|man|woman|suspect|witness|people|human|someone|person|they)\b/.test(lower);
+        const hasY = /\b(key|lock|door|car|sedan|house|office|station|ledger|folder|bag|lamp|rain|street|room|phone|box|receipt|warehouse|harbor|photo|object|building|alley)\b/.test(lower);
+        const hasG = /\b(felt|feel|think|thought|doubt|scared|afraid|dread|calm|relief|sleep|insomnia|reflect|worry|anxious|hope|regret|myself|mind|alone)\b/.test(lower);
+        let mask = (hasR ? 4 : 0) | (hasY ? 2 : 0) | (hasG ? 1 : 0);
+        if (mask === 0) mask = 1; // Default recorded text to G (Introspection)
+        return mask;
+      }
+
+      function autoExtractKeywords(text) {
+        const stop = new Set([
+          "the", "and", "for", "that", "this", "with", "from", "have", "were", "been",
+          "about", "after", "before", "into", "over", "they", "them", "their", "there",
+          "when", "what", "where", "which", "while", "still", "just", "only", "very",
+          "more", "than", "then", "also", "some", "could", "would", "should", "today"
+        ]);
+        const words = (text || "").toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) || [];
+        const picked = [];
+        for (const w of words) {
+          if (!stop.has(w)) {
+            const tag = "#" + w;
+            if (!picked.includes(tag)) picked.push(tag);
+            if (picked.length >= 4) break;
+          }
+        }
+        return picked.length > 0 ? picked : ["#diary-entry"];
+      }
+
+      function parseCsvLine(line) {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === "," && !inQuotes) {
+            out.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function buildDiaryFromImportedRecords(records, fileName) {
+        const validMap = new Map();
+        const isoRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+        for (const rec of records) {
+          if (!rec || typeof rec.date !== "string") continue;
+          const dateStr = rec.date.trim();
+          if (!isoRegex.test(dateStr)) continue;
+          const dt = new Date(dateStr + "T00:00:00Z");
+          if (Number.isNaN(dt.getTime())) continue;
+
+          const rawText = String(rec.text || rec.rawText || rec.entry || rec.title || "").trim();
+          if (!rawText) continue;
+
+          let mask = Number.isInteger(rec.mask) && rec.mask >= 0 && rec.mask <= 7
+            ? rec.mask
+            : autoCategorizeEntryText(rawText);
+
+          let keywords = Array.isArray(rec.keywords) && rec.keywords.length > 0
+            ? rec.keywords.map(k => String(k).trim()).filter(Boolean).map(k => k.startsWith("#") ? k : "#" + k)
+            : autoExtractKeywords(rawText);
+
+          const title = String(rec.title || rawText.slice(0, 44) + (rawText.length > 44 ? "…" : "")).trim();
+          const aiRationale = String(rec.aiRationale || `Auto-classified as ${PERM_BY_MASK[mask].short} (${PERM_BY_MASK[mask].code}) from imported diary clone.`);
+          const confidence = typeof rec.confidence === "number" ? Math.max(0.5, Math.min(1, rec.confidence)) : 0.91;
+
+          validMap.set(dateStr, { date: dateStr, mask, title, rawText: `[${dateStr}] ${rawText}`, aiRationale, confidence, keywords });
+        }
+
+        if (validMap.size === 0) {
+          throw new Error("No valid entries found. Each record requires a YYYY-MM-DD date and non-empty text.");
+        }
+
+        const sortedDates = Array.from(validMap.keys()).sort();
+        const start = new Date(sortedDates[0] + "T00:00:00Z");
+        const end = new Date(sortedDates[sortedDates.length - 1] + "T00:00:00Z");
+        const totalDays = Math.floor((end - start) / 86400000) + 1;
+
+        if (totalDays > 36600) {
+          throw new Error("Imported date span exceeds 100 years (36,600 days). Check for typos in entry dates.");
+        }
+
+        const days = new Array(totalDays);
+        for (let i = 0; i < totalDays; i++) {
+          const dt = new Date(start.getTime() + i * 86400000);
+          const iso = formatISO(dt);
+          if (validMap.has(iso)) {
+            days[i] = { index: i, ...validMap.get(iso) };
+          } else {
+            days[i] = {
+              index: i,
+              date: iso,
+              mask: 0,
+              title: "No diary entry recorded (Black Void)",
+              rawText: "",
+              aiRationale: "Unrecorded calendar date (blank cell rendered in pure black void).",
+              confidence: 1.0,
+              keywords: []
+            };
+          }
+        }
+
+        return {
+          dataset: { startISO: sortedDates[0], endISO: sortedDates[sortedDates.length - 1], totalDays, days },
+          label: `Imported Diary Clone: ${fileName} (${validMap.size} entries)`
+        };
+      }
+
+      async function handleDiaryFileSelected(file) {
+        if (!file) return;
+        try {
+          const content = await file.text();
+          if (!content.trim()) {
+            throw new Error("The selected file is empty.");
+          }
+
+          let records = [];
+          const lowerName = file.name.toLowerCase();
+          if (lowerName.endsWith(".json") || content.trim().startsWith("[") || content.trim().startsWith("{")) {
+            const parsed = JSON.parse(content);
+            records = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.entries) ? parsed.entries : []);
+          } else {
+            const lines = content.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) {
+              throw new Error("CSV must contain a header row (date,text[,mask,keywords]) and at least one data row.");
+            }
+            const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+            const iDate = headers.indexOf("date");
+            const iText = headers.findIndex(h => h === "text" || h === "entry" || h === "rawtext" || h === "content");
+            const iMask = headers.indexOf("mask");
+            const iKw = headers.indexOf("keywords");
+            if (iDate === -1 || iText === -1) {
+              throw new Error("CSV header must include 'date' and 'text' columns.");
+            }
+            for (let r = 1; r < lines.length; r++) {
+              const cols = parseCsvLine(lines[r]);
+              const kwRaw = iKw !== -1 ? (cols[iKw] || "") : "";
+              const maskRaw = iMask !== -1 ? parseInt(cols[iMask], 10) : NaN;
+              records.push({
+                date: cols[iDate] || "",
+                text: cols[iText] || "",
+                mask: Number.isInteger(maskRaw) ? maskRaw : undefined,
+                keywords: kwRaw ? kwRaw.split(/[;\s]+/).filter(Boolean) : undefined
+              });
+            }
+          }
+
+          const { dataset, label } = buildDiaryFromImportedRecords(records, file.name);
+          rebuildDiaryIndices(dataset, label);
+          state.selectedIndex = -1;
+          state.activeKeyword = null;
+          state.activeMasks = new Set([1, 2, 3, 4, 5, 6, 7]);
+          buildPermutationButtons();
+          renderInspector();
+          renderMatrix();
+          renderForensicGraphs();
+          await computeCloneDigest();
+          showNotice(`Imported ${file.name} cleanly (${dataset.startISO} → ${dataset.endISO}, ${dataset.totalDays} days mapped).`);
+        } catch (err) {
+          showNotice(`Import rejected (existing diary preserved): ${err.message || "Invalid file format."}`);
+        }
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function xmlEscape(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function exportExcelWorkbook() {
+        // Native Excel SpreadsheetML (.xls) with 3 sheets:
+        // 1. Life_Grid (aspect-ratio-preserved, pure black blank cells, traffic-light fills)
+        // 2. AI_Index (classified ledger with 3-bit masks, keywords, and COUNTIF formulas)
+        // 3. Raw_Clone (read-only verbatim diary text + SHA-256 digest)
+        const { rows, cols } = state;
+        const activeKw = state.activeKeyword;
+
+        const styleDefs = `
+          <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="10"/></Style>
+          <Style ss:ID="Hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#000000" ss:Pattern="Solid"/></Style>
+          <Style ss:ID="M0"><Interior ss:Color="#000000" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Size="7"/></Style>
+          <Style ss:ID="M4"><Interior ss:Color="#EF233C" ss:Pattern="Solid"/><Font ss:Color="#FFFFFF" ss:Size="7"/></Style>
+          <Style ss:ID="M2"><Interior ss:Color="#FFD60A" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Size="7"/></Style>
+          <Style ss:ID="M1"><Interior ss:Color="#16C60C" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Size="7"/></Style>
+          <Style ss:ID="M6"><Interior ss:Color="#FF7A00" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Size="7"/></Style>
+          <Style ss:ID="M5"><Interior ss:Color="#E040FB" ss:Pattern="Solid"/><Font ss:Color="#FFFFFF" ss:Size="7"/></Style>
+          <Style ss:ID="M3"><Interior ss:Color="#00E5FF" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Size="7"/></Style>
+          <Style ss:ID="M7"><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Font ss:Color="#000000" ss:Bold="1" ss:Size="7"/></Style>
+        `;
+
+        // Sheet 1: Life_Grid (square cells preserving chosen aspect ratio)
+        let colSpecs = "";
+        for (let c = 0; c < cols; c++) {
+          colSpecs += `<Column ss:AutoFitWidth="0" ss:Width="14"/>`;
+        }
+
+        let gridRowsXml = "";
+        for (let r = 0; r < rows; r++) {
+          let cellsXml = "";
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            if (idx >= DIARY.totalDays) {
+              cellsXml += `<Cell ss:StyleID="M0"><Data ss:Type="String"></Data></Cell>`;
+              continue;
+            }
+            const d = DIARY.days[idx];
+            const visible = d.mask > 0 && state.activeMasks.has(d.mask) && (!activeKw || d.keywords.includes(activeKw));
+            const styleId = visible ? `M${d.mask}` : "M0";
+            const cellText = visible ? PERM_BY_MASK[d.mask].short : "";
+            cellsXml += `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">${xmlEscape(cellText)}</Data></Cell>`;
+          }
+          gridRowsXml += `<Row ss:AutoFitHeight="0" ss:Height="14">${cellsXml}</Row>`;
+        }
+
+        // Sheet 2: AI_Index (recorded entries + Excel COUNTIF summary at top)
+        const recordedDays = DIARY.days.filter(d => d.mask > 0);
+        let indexRowsXml = `
+          <Row>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Date</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Row</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Col</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Bitmask</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Category</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Keywords</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Confidence</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">AI Rationale</Data></Cell>
+          </Row>
+        `;
+        for (const d of recordedDays) {
+          const r = Math.floor(d.index / cols) + 1;
+          const c = (d.index % cols) + 1;
+          const p = PERM_BY_MASK[d.mask];
+          indexRowsXml += `
+            <Row>
+              <Cell><Data ss:Type="String">${xmlEscape(d.date)}</Data></Cell>
+              <Cell><Data ss:Type="Number">${r}</Data></Cell>
+              <Cell><Data ss:Type="Number">${c}</Data></Cell>
+              <Cell><Data ss:Type="String">${xmlEscape(p.code)}</Data></Cell>
+              <Cell ss:StyleID="M${d.mask}"><Data ss:Type="String">${xmlEscape(p.short)}</Data></Cell>
+              <Cell><Data ss:Type="String">${xmlEscape(d.keywords.join(" "))}</Data></Cell>
+              <Cell><Data ss:Type="Number">${d.confidence}</Data></Cell>
+              <Cell><Data ss:Type="String">${xmlEscape(d.aiRationale)}</Data></Cell>
+            </Row>
+          `;
+        }
+
+        // Sheet 3: Raw_Clone (immutable forensic text + clone digest metadata)
+        let rawRowsXml = `
+          <Row>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Clone Digest</Data></Cell>
+            <Cell><Data ss:Type="String">${xmlEscape(state.cloneHash || "offline")}</Data></Cell>
+          </Row>
+          <Row>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Date</Data></Cell>
+            <Cell ss:StyleID="Hdr"><Data ss:Type="String">Verbatim Cloned Entry</Data></Cell>
+          </Row>
+        `;
+        for (const d of recordedDays) {
+          rawRowsXml += `
+            <Row>
+              <Cell><Data ss:Type="String">${xmlEscape(d.date)}</Data></Cell>
+              <Cell><Data ss:Type="String">${xmlEscape(d.rawText)}</Data></Cell>
+            </Row>
+          `;
+        }
+
+        const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>${styleDefs}</Styles>
+  <Worksheet ss:Name="Life_Grid"><Table>${colSpecs}${gridRowsXml}</Table></Worksheet>
+  <Worksheet ss:Name="AI_Index"><Table>${indexRowsXml}</Table></Worksheet>
+  <Worksheet ss:Name="Raw_Clone"><Table>${rawRowsXml}</Table></Worksheet>
+</Workbook>`;
+
+        const filename = `diary-forensic-grid-${state.aspectRatioKey.replace(":", "x")}.xls`;
+        triggerDownload(filename, workbookXml, "application/vnd.ms-excel;charset=utf-8");
+        showNotice(`Exported Excel workbook '${filename}' (${rows}×${cols} colored black-void grid + AI_Index + Raw_Clone).`);
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? "");
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function exportCsvLedger() {
+        const { cols } = state;
+        const activeKw = state.activeKeyword;
+        const rowsOut = [["date", "row", "col", "mask", "bitmask", "category", "keywords", "confidence", "text"]];
+
+        for (const d of DIARY.days) {
+          if (d.mask === 0) continue;
+          if (!state.activeMasks.has(d.mask)) continue;
+          if (activeKw && !d.keywords.includes(activeKw)) continue;
+          const r = Math.floor(d.index / cols) + 1;
+          const c = (d.index % cols) + 1;
+          const p = PERM_BY_MASK[d.mask];
+          rowsOut.push([
+            d.date, r, c, d.mask, p.code, p.short,
+            d.keywords.join(";"), d.confidence, d.rawText
+          ]);
+        }
+
+        const csv = rowsOut.map(line => line.map(csvEscape).join(",")).join("\n");
+        const filename = "diary-forensic-ledger.csv";
+        triggerDownload(filename, csv, "text/csv;charset=utf-8");
+        showNotice(`Exported filtered CSV ledger '${filename}' (${rowsOut.length - 1} visible entries).`);
+      }
+
+      function downloadSampleTemplateJson() {
+        const sample = [
+          { date: "2026-01-04", text: "Quiet reflection at home planning the year ahead.", mask: 1, keywords: ["#reflection", "#planning"] },
+          { date: "2026-01-12", text: "Met former partner at harbor pier; noticed spare key missing afterward.", mask: 6, keywords: ["#harbor-pier", "#spare-key"] },
+          { date: "2026-01-19", text: "Replaced front door lock after noticing scratches on brass keyhole.", mask: 2, keywords: ["#door-lock", "#spare-key"] },
+          { date: "2026-02-02", text: "Late-night visitor knocked after blue sedan parked outside; hid backup ledger and felt shaken.", mask: 7, keywords: ["#blue-sedan", "#backup-ledger", "#late-visitor"] },
+          { date: "2026-02-14", text: "Mentor warned me not to attend the warehouse meeting alone.", mask: 5, keywords: ["#mentor-warning", "#warehouse"] }
+        ];
+        triggerDownload("sample-diary-template.json", JSON.stringify(sample, null, 2), "application/json;charset=utf-8");
+        showNotice("Downloaded 'sample-diary-template.json' — import it via Import Diary (.json/.csv) to test custom mapping.");
+      }
+
+      async function restoreBuiltInCase() {
+        rebuildDiaryIndices(BUILTIN_DIARY, "Case File #DFG-01 (Fictional Synthetic Diary Clone)");
+        state.selectedIndex = -1;
+        state.activeKeyword = null;
+        state.activeMasks = new Set([1, 2, 3, 4, 5, 6, 7]);
+        buildPermutationButtons();
+        renderInspector();
+        renderMatrix();
+        renderForensicGraphs();
+        await computeCloneDigest();
+        showNotice("Restored built-in fictional Case File #DFG-01 (3,649 days).");
+      }
+
+      function triggerDiaryImportPicker() {
+        const input = document.getElementById("diaryFileInput");
+        input.value = "";
+        input.click();
+      }
+
+      function setupImportExportControls() {
+        const fileInput = document.getElementById("diaryFileInput");
+        fileInput.addEventListener("change", (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleDiaryFileSelected(f);
+        });
+
+        document.getElementById("btnImportDiary").addEventListener("click", (e) => {
+          flashClickedTick(e.currentTarget);
+          triggerDiaryImportPicker();
+        });
+        document.getElementById("btnExportExcel").addEventListener("click", (e) => {
+          flashClickedTick(e.currentTarget);
+          exportExcelWorkbook();
+        });
+        document.getElementById("btnExportCsv").addEventListener("click", (e) => {
+          flashClickedTick(e.currentTarget);
+          exportCsvLedger();
+        });
+        document.getElementById("btnRestoreBuiltIn").addEventListener("click", (e) => {
+          flashClickedTick(e.currentTarget);
+          restoreBuiltInCase();
+        });
+      }
+
+      /* =======================================================================
+         13. CANVAS POINTER HOVER & CLICK SELECTION
          ======================================================================= */
       function getCellIndexFromEvent(canvas, e) {
         const rect = canvas.getBoundingClientRect();
@@ -2197,6 +2653,7 @@
         setupMenus();
         setupInspectorControls();
         setupGraphControls();
+        setupImportExportControls();
         setupCanvasInteraction();
         renderInspector();
         renderMatrix();
