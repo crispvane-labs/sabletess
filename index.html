@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diary Forensic Grid — Feature 2: Cell Inspector &amp; AI Keyword Tag/Links</title>
+  <title>Diary Forensic Grid — Feature 3: Cross-Disciplinary Forensic Graphs</title>
   <style>
     /* =========================================================================
        MONOCHROME HIGH-CONTRAST DESIGN SYSTEM
@@ -457,6 +457,103 @@
       font-weight: 700;
       color: var(--fg);
     }
+
+    /* Feature 3: Cross-Disciplinary Forensic Graphs Panel */
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .graphs-grid.single-focus {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 900px) {
+      .graphs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .graph-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background-color: var(--bg);
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .graph-card.hidden {
+      display: none;
+    }
+
+    .graph-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .graph-card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    .graph-role-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .graph-svg-wrap {
+      width: 100%;
+      background-color: #000000;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      overflow-x: auto;
+    }
+
+    .graph-svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 300px;
+    }
+
+    .graph-insight {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--fg);
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border: 1.5px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+      color: var(--fg);
+    }
+
+    .matrix-table th {
+      font-weight: 800;
+    }
   </style>
 </head>
 <body>
@@ -624,6 +721,89 @@
         </div>
       </div>
     </section>
+
+    <!-- Feature 3: Cross-Disciplinary Forensic Graphs Panel -->
+    <section id="graphsPanel" class="panel" aria-label="Cross-Disciplinary Forensic Graphs">
+      <div class="panel-header">
+        <h2 class="panel-title">Cross-Disciplinary Forensic Graphs (Math · Detective · Auditor · Engineer · Excel)</h2>
+        <div class="filter-controls-row">
+          <button type="button" id="btnGraphScopeFull" data-label="Scope: Full Diary">Scope: Full Diary</button>
+          <button type="button" id="btnGraphScopeFiltered" data-label="Scope: Active Filters">Scope: Active Filters</button>
+        </div>
+      </div>
+
+      <div class="filter-controls-row" id="graphFocusRow" style="margin-bottom: 12px;">
+        <button type="button" class="graph-focus-btn" data-graph-focus="all" data-label="All 6 Graphs">All 6 Graphs</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="silence" data-label="1. Silence Gaps">1. Silence Gaps</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="markov" data-label="2. Markov Matrix">2. Markov Matrix</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="cusum" data-label="3. CUSUM Shift">3. CUSUM Shift</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="network" data-label="4. Keyword Network">4. Keyword Network</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="weekday" data-label="5. Weekday Heatmap">5. Weekday Heatmap</button>
+        <button type="button" class="graph-focus-btn" data-graph-focus="convergence" data-label="6. Convergence Timeline">6. Convergence Timeline</button>
+      </div>
+
+      <div id="graphsGrid" class="graphs-grid">
+        <!-- Graph 1: Silence-Gap Histogram -->
+        <article class="graph-card" data-graph-id="silence">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">1. Silence-Gap &amp; Black-Void Histogram</h3>
+            <span class="graph-role-tag">Mathematician + Detective</span>
+          </div>
+          <div class="graph-svg-wrap" id="svgSilenceWrap"></div>
+          <div class="graph-insight" id="insightSilence">--</div>
+        </article>
+
+        <!-- Graph 2: Markov Transition Matrix -->
+        <article class="graph-card" data-graph-id="markov">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">2. Traffic-Light Markov Transition Matrix</h3>
+            <span class="graph-role-tag">Mathematician</span>
+          </div>
+          <div id="markovTableWrap"></div>
+          <div class="graph-insight" id="insightMarkov">--</div>
+        </article>
+
+        <!-- Graph 3: CUSUM Change-Point Curve -->
+        <article class="graph-card" data-graph-id="cusum">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">3. CUSUM Change-Point Anomaly Curve</h3>
+            <span class="graph-role-tag">Forensic Auditor</span>
+          </div>
+          <div class="graph-svg-wrap" id="svgCusumWrap"></div>
+          <div class="graph-insight" id="insightCusum">--</div>
+        </article>
+
+        <!-- Graph 4: Keyword Co-Occurrence Network -->
+        <article class="graph-card" data-graph-id="network">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">4. AI Keyword Co-Occurrence Network (Click Node)</h3>
+            <span class="graph-role-tag">Software Engineer</span>
+          </div>
+          <div class="graph-svg-wrap" id="svgNetworkWrap"></div>
+          <div class="graph-insight" id="insightNetwork">--</div>
+        </article>
+
+        <!-- Graph 5: Weekday × Category Heatmap -->
+        <article class="graph-card" data-graph-id="weekday">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">5. Day-of-Week × Traffic-Light Heatmap</h3>
+            <span class="graph-role-tag">Corporate Excel Analyst</span>
+          </div>
+          <div class="graph-svg-wrap" id="svgWeekdayWrap"></div>
+          <div class="graph-insight" id="insightWeekday">--</div>
+        </article>
+
+        <!-- Graph 6: Quarterly Convergence Escalation -->
+        <article class="graph-card" data-graph-id="convergence">
+          <div class="graph-card-head">
+            <h3 class="graph-card-title">6. Quarterly Multi-Theme Convergence Timeline</h3>
+            <span class="graph-role-tag">Art + Detective</span>
+          </div>
+          <div class="graph-svg-wrap" id="svgConvergenceWrap"></div>
+          <div class="graph-insight" id="insightConvergence">--</div>
+        </article>
+      </div>
+    </section>
   </main>
 
   <!-- Isolated Help Modal (Opens in-place; never spawns a duplicate window) -->
@@ -678,6 +858,8 @@
         hoveredIndex: -1,
         selectedIndex: -1,
         activeKeyword: null,
+        graphScope: "full", // "full" | "filtered"
+        graphFocus: "all",  // "all" | "silence" | "markov" | "cusum" | "network" | "weekday" | "convergence"
         rows: 0,
         cols: 0,
         cellSize: 12,
@@ -1071,6 +1253,10 @@
           : `${visibleCount.toLocaleString()} cells`;
         document.getElementById("canvasDimensionsMeta").textContent =
           `Cell size: ${cellSize}px · Active states: ${state.activeMasks.size}/8 · Blank padding: ${(rows * cols - DIARY.totalDays)} cells`;
+
+        if (state.graphScope === "filtered") {
+          renderForensicGraphs();
+        }
       }
 
       /* =======================================================================
@@ -1254,10 +1440,14 @@
           state.activeMasks = new Set([1, 2, 3, 4, 5, 6, 7]);
           state.activeKeyword = null;
           state.selectedIndex = -1;
+          state.graphScope = "full";
+          state.graphFocus = "all";
           syncViewButtons();
           syncPermutationButtons();
+          syncGraphControls();
           renderInspector();
           renderMatrix();
+          renderForensicGraphs();
           showNotice("Reset to default 16:9 matrix with all 7 data permutations visible and blank days in pure black.");
         }
 
@@ -1532,7 +1722,394 @@
       }
 
       /* =======================================================================
-         11. CANVAS POINTER HOVER & CLICK SELECTION
+         11. FEATURE 3: CROSS-DISCIPLINARY FORENSIC GRAPHS (6 PURE SVG/DOM CHARTS)
+         ======================================================================= */
+      function getScopedDays() {
+        if (state.graphScope === "full") {
+          return DIARY.days;
+        }
+        return DIARY.days.map(d => {
+          const keepMask = state.activeMasks.has(d.mask);
+          const keepKw = state.activeKeyword ? d.keywords.includes(state.activeKeyword) : true;
+          if (d.mask === 0) return d;
+          if (keepMask && keepKw) return d;
+          return { index: d.index, date: d.date, mask: 0, title: "", rawText: "", aiRationale: "", confidence: 1, keywords: [] };
+        });
+      }
+
+      function renderSilenceHistogram(days) {
+        const buckets = { "1d": 0, "2d": 0, "3d": 0, "4d": 0, "5d": 0, "6d+": 0 };
+        let run = 0;
+        let runStart = 0;
+        let maxRun = 0;
+        let maxStartISO = "";
+        let maxEndISO = "";
+
+        for (let i = 0; i <= days.length; i++) {
+          const isBlank = i < days.length && days[i].mask === 0;
+          if (isBlank) {
+            if (run === 0) runStart = i;
+            run++;
+          } else if (run > 0) {
+            if (run >= 6) buckets["6d+"]++;
+            else buckets[`${run}d`]++;
+            if (run > maxRun) {
+              maxRun = run;
+              maxStartISO = days[runStart].date;
+              maxEndISO = days[i - 1].date;
+            }
+            run = 0;
+          }
+        }
+
+        const keys = ["1d", "2d", "3d", "4d", "5d", "6d+"];
+        const maxVal = Math.max(1, ...keys.map(k => buckets[k]));
+        const W = 460, H = 190, padL = 38, padB = 30, padT = 22, padR = 14;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const barW = Math.floor(chartW / keys.length) - 12;
+
+        let bars = "";
+        keys.forEach((k, idx) => {
+          const val = buckets[k];
+          const bh = Math.round((val / maxVal) * chartH);
+          const x = padL + idx * (chartW / keys.length) + 6;
+          const y = padT + (chartH - bh);
+          const isAnomaly = idx >= 2; // 3+ consecutive days
+          const fill = isAnomaly ? "#EF233C" : "#FFFFFF";
+          bars += `
+            <rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="${fill}" rx="3" />
+            <text x="${x + barW / 2}" y="${y - 5}" fill="#FFFFFF" font-size="11" font-family="monospace" text-anchor="middle">${val}</text>
+            <text x="${x + barW / 2}" y="${H - 10}" fill="#FFFFFF" font-size="11" font-family="monospace" text-anchor="middle">${k}</text>
+          `;
+        });
+
+        document.getElementById("svgSilenceWrap").innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Silence gap histogram">
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            ${bars}
+          </svg>
+        `;
+        const anomalyTotal = buckets["3d"] + buckets["4d"] + buckets["5d"] + buckets["6d+"];
+        document.getElementById("insightSilence").textContent = maxRun > 0
+          ? `Longest silence streak: ${maxRun} days (${maxStartISO} → ${maxEndISO}) · Multi-day gaps (≥3d, red bars): ${anomalyTotal}`
+          : "No blank silence gaps in current scope.";
+      }
+
+      function renderMarkovMatrix(days) {
+        // 4 Macro States: 0=Void, 1=Red-Family (has R bit), 2=Yellow-Only/Y+G, 3=Green-Only
+        const labels = ["Void (000)", "Red-Family", "Yellow/Y+G", "Green-Only"];
+        const bucketOf = (m) => {
+          if (m === 0) return 0;
+          if (m & 4) return 1;
+          if (m & 2) return 2;
+          return 3;
+        };
+
+        const counts = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+        const totals = [0, 0, 0, 0];
+        for (let i = 0; i < days.length - 1; i++) {
+          const from = bucketOf(days[i].mask);
+          const to = bucketOf(days[i + 1].mask);
+          counts[from][to]++;
+          totals[from]++;
+        }
+
+        let html = `<table class="matrix-table"><thead><tr><th>From \\ Next Day</th>`;
+        for (const l of labels) html += `<th>${l}</th>`;
+        html += `</tr></thead><tbody>`;
+        for (let r = 0; r < 4; r++) {
+          html += `<tr><th>${labels[r]}</th>`;
+          for (let c = 0; c < 4; c++) {
+            const pct = totals[r] > 0 ? ((counts[r][c] / totals[r]) * 100).toFixed(1) : "0.0";
+            html += `<td>${pct}%</td>`;
+          }
+          html += `</tr>`;
+        }
+        html += `</tbody></table>`;
+        document.getElementById("markovTableWrap").innerHTML = html;
+
+        const redToVoid = totals[1] > 0 ? ((counts[1][0] / totals[1]) * 100).toFixed(1) : "0.0";
+        document.getElementById("insightMarkov").textContent =
+          `P(Red-Family → Next-Day Black Void) = ${redToVoid}% (${counts[1][0]}/${totals[1]} transitions).`;
+      }
+
+      function renderCusumCurve(days) {
+        // Group into 40 quarters (~91 days each) and compute CUSUM of Red-family + Triple-Hotspot intensity
+        const buckets = [];
+        const step = Math.max(1, Math.ceil(days.length / 40));
+        for (let i = 0; i < days.length; i += step) {
+          const slice = days.slice(i, i + step);
+          let score = 0;
+          for (const d of slice) {
+            if (d.mask === 7) score += 3;
+            else if (d.mask & 4) score += 1;
+          }
+          buckets.push({ startISO: slice[0].date, rate: score / slice.length });
+        }
+
+        const mean = buckets.reduce((a, b) => a + b.rate, 0) / Math.max(1, buckets.length);
+        let cum = 0;
+        let minVal = 0, maxVal = 0, minIdx = 0;
+        const series = buckets.map((b, idx) => {
+          cum += (b.rate - mean);
+          if (cum < minVal) { minVal = cum; minIdx = idx; }
+          if (cum > maxVal) maxVal = cum;
+          return { ...b, cum };
+        });
+
+        const W = 460, H = 190, padL = 38, padR = 16, padT = 20, padB = 28;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const span = Math.max(0.01, maxVal - minVal);
+
+        const toX = (idx) => padL + (idx / Math.max(1, series.length - 1)) * chartW;
+        const toY = (val) => padT + ((maxVal - val) / span) * chartH;
+
+        const pts = series.map((s, idx) => `${toX(idx).toFixed(1)},${toY(s.cum).toFixed(1)}`).join(" ");
+        const cpX = toX(minIdx);
+        const cpY = toY(series[minIdx].cum);
+        const zeroY = toY(0);
+
+        document.getElementById("svgCusumWrap").innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CUSUM change-point curve">
+            <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="#555555" stroke-dasharray="4 4" stroke-width="1" />
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            <polyline fill="none" stroke="#FFD60A" stroke-width="2.5" points="${pts}" />
+            <circle cx="${cpX.toFixed(1)}" cy="${cpY.toFixed(1)}" r="5" fill="#EF233C" stroke="#FFFFFF" stroke-width="1.5" />
+            <text x="${padL + 4}" y="${H - 8}" fill="#FFFFFF" font-size="10" font-family="monospace">${series[0].startISO.slice(0, 7)}</text>
+            <text x="${W - padR}" y="${H - 8}" fill="#FFFFFF" font-size="10" font-family="monospace" text-anchor="end">${series[series.length - 1].startISO.slice(0, 7)}</text>
+          </svg>
+        `;
+        document.getElementById("insightCusum").textContent =
+          `Detected trajectory inflection point: ${series[minIdx].startISO} (red dot) — sustained upward Red/Hotspot drift afterward.`;
+      }
+
+      function renderKeywordNetwork(days) {
+        const nodes = PRIORITY_KEYWORDS.slice(0, 10);
+        const edgeMap = new Map();
+        const nodeCounts = Object.fromEntries(nodes.map(n => [n, 0]));
+
+        for (const d of days) {
+          if (d.mask === 0 || d.keywords.length === 0) continue;
+          const present = d.keywords.filter(k => k in nodeCounts);
+          for (const k of present) nodeCounts[k]++;
+          for (let i = 0; i < present.length; i++) {
+            for (let j = i + 1; j < present.length; j++) {
+              const pair = [present[i], present[j]].sort().join("|");
+              edgeMap.set(pair, (edgeMap.get(pair) || 0) + 1);
+            }
+          }
+        }
+
+        const W = 460, H = 220, cx = W / 2, cy = H / 2, rx = 165, ry = 82;
+        const pos = {};
+        nodes.forEach((n, idx) => {
+          const angle = (idx / nodes.length) * Math.PI * 2 - Math.PI / 2;
+          pos[n] = { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry };
+        });
+
+        let maxWeight = 1;
+        let topEdgeLabel = "None";
+        let topEdgeCount = 0;
+        for (const [pair, w] of edgeMap.entries()) {
+          if (w > maxWeight) maxWeight = w;
+          if (w > topEdgeCount) {
+            topEdgeCount = w;
+            topEdgeLabel = pair.replace("|", " ↔ ");
+          }
+        }
+
+        let edgesSvg = "";
+        for (const [pair, w] of edgeMap.entries()) {
+          const [a, b] = pair.split("|");
+          const strokeW = 1 + (w / maxWeight) * 3.5;
+          const isHot = state.activeKeyword && (a === state.activeKeyword || b === state.activeKeyword);
+          const strokeCol = isHot ? "#FFD60A" : "#666666";
+          edgesSvg += `<line x1="${pos[a].x.toFixed(1)}" y1="${pos[a].y.toFixed(1)}" x2="${pos[b].x.toFixed(1)}" y2="${pos[b].y.toFixed(1)}" stroke="${strokeCol}" stroke-width="${strokeW.toFixed(1)}" />`;
+        }
+
+        let nodesSvg = "";
+        for (const n of nodes) {
+          const p = pos[n];
+          const active = state.activeKeyword === n;
+          const fill = active ? "#EF233C" : "#16C60C";
+          const r = active ? 8 : 6;
+          const labelY = p.y < cy ? p.y - 11 : p.y + 18;
+          nodesSvg += `
+            <g class="kw-node" data-kw="${n}" style="cursor:pointer;">
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5" />
+              <text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" fill="#FFFFFF" font-size="10" font-family="monospace" text-anchor="middle">${n}</text>
+            </g>
+          `;
+        }
+
+        const wrap = document.getElementById("svgNetworkWrap");
+        wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="AI Keyword co-occurrence network">${edgesSvg}${nodesSvg}</svg>`;
+        wrap.querySelectorAll(".kw-node").forEach(el => {
+          el.addEventListener("click", () => {
+            const kw = el.getAttribute("data-kw");
+            toggleKeywordFilter(kw);
+            renderForensicGraphs();
+          });
+        });
+
+        document.getElementById("insightNetwork").textContent =
+          `Strongest co-occurring lead pair: ${topEdgeLabel} (${topEdgeCount} shared entries). Click any node to filter matrix.`;
+      }
+
+      function renderWeekdayHeatmap(days) {
+        const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const masks = [4, 2, 1, 6, 5, 3, 7];
+        const grid = Array.from({ length: 7 }, () => Object.fromEntries(masks.map(m => [m, 0])));
+        let maxCell = 1;
+
+        for (const d of days) {
+          if (d.mask === 0) continue;
+          const dow = new Date(d.date + "T00:00:00Z").getUTCDay();
+          grid[dow][d.mask]++;
+          if (grid[dow][d.mask] > maxCell) maxCell = grid[dow][d.mask];
+        }
+
+        const W = 460, H = 205, padL = 56, padT = 28, cellW = 54, cellH = 22;
+        let svg = "";
+        masks.forEach((m, ci) => {
+          const x = padL + ci * cellW + cellW / 2;
+          svg += `<text x="${x}" y="18" fill="#FFFFFF" font-size="10" font-family="monospace" text-anchor="middle">${PERM_BY_MASK[m].short}</text>`;
+        });
+
+        let peakDay = "Sun", peakMask = "R", peakVal = 0;
+        dayNames.forEach((dn, ri) => {
+          const y = padT + ri * cellH;
+          svg += `<text x="${padL - 8}" y="${y + 15}" fill="#FFFFFF" font-size="11" font-family="monospace" text-anchor="end">${dn}</text>`;
+          masks.forEach((m, ci) => {
+            const v = grid[ri][m];
+            if (v > peakVal) { peakVal = v; peakDay = dn; peakMask = PERM_BY_MASK[m].short; }
+            const alpha = v === 0 ? 0.08 : (0.22 + (v / maxCell) * 0.78);
+            const x = padL + ci * cellW;
+            svg += `
+              <rect x="${x + 2}" y="${y + 2}" width="${cellW - 4}" height="${cellH - 4}" fill="${PERM_BY_MASK[m].color}" fill-opacity="${alpha.toFixed(2)}" stroke="#333333" rx="3" />
+              <text x="${x + cellW / 2}" y="${y + 15}" fill="#FFFFFF" font-size="10" font-family="monospace" text-anchor="middle">${v}</text>
+            `;
+          });
+        });
+
+        document.getElementById("svgWeekdayWrap").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekday by traffic-light heatmap">${svg}</svg>`;
+        document.getElementById("insightWeekday").textContent =
+          `Peak calendar concentration: ${peakDay} · [${peakMask}] (${peakVal} entries).`;
+      }
+
+      function renderConvergenceTimeline(days) {
+        const quarters = new Map();
+        for (const d of days) {
+          const y = d.date.slice(0, 4);
+          const m = parseInt(d.date.slice(5, 7), 10);
+          const qKey = `${y}-Q${Math.ceil(m / 3)}`;
+          if (!quarters.has(qKey)) quarters.set(qKey, { ry: 0, rg: 0, ryg: 0 });
+          const rec = quarters.get(qKey);
+          if (d.mask === 6) rec.ry++;
+          else if (d.mask === 5) rec.rg++;
+          else if (d.mask === 7) rec.ryg++;
+        }
+
+        const keys = Array.from(quarters.keys());
+        let maxSum = 1, peakQ = keys[0] || "--", peakTotal = 0;
+        for (const k of keys) {
+          const rec = quarters.get(k);
+          const s = rec.ry + rec.rg + rec.ryg;
+          if (s > maxSum) maxSum = s;
+          if (s > peakTotal) { peakTotal = s; peakQ = k; }
+        }
+
+        const W = 460, H = 190, padL = 34, padR = 12, padT = 18, padB = 28;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const slot = chartW / Math.max(1, keys.length);
+        const bw = Math.max(4, slot - 2);
+
+        let bars = "";
+        keys.forEach((k, idx) => {
+          const rec = quarters.get(k);
+          const x = padL + idx * slot + 1;
+          let yBottom = padT + chartH;
+
+          const segments = [
+            { val: rec.ry, color: "#FF7A00" },
+            { val: rec.rg, color: "#E040FB" },
+            { val: rec.ryg, color: "#FFFFFF" }
+          ];
+
+          for (const seg of segments) {
+            if (seg.val <= 0) continue;
+            const h = (seg.val / maxSum) * chartH;
+            yBottom -= h;
+            bars += `<rect x="${x.toFixed(1)}" y="${yBottom.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${seg.color}" />`;
+          }
+        });
+
+        document.getElementById("svgConvergenceWrap").innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quarterly multi-theme convergence timeline">
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#FFFFFF" stroke-width="1.5" />
+            ${bars}
+            <text x="${padL + 2}" y="${H - 8}" fill="#FFFFFF" font-size="10" font-family="monospace">${keys[0] || ""}</text>
+            <text x="${W - padR}" y="${H - 8}" fill="#FFFFFF" font-size="10" font-family="monospace" text-anchor="end">${keys[keys.length - 1] || ""}</text>
+          </svg>
+        `;
+        document.getElementById("insightConvergence").textContent =
+          `Peak multi-theme convergence quarter: ${peakQ} (${peakTotal} combined R+Y / R+G / R+Y+G events).`;
+      }
+
+      function renderForensicGraphs() {
+        const days = getScopedDays();
+        renderSilenceHistogram(days);
+        renderMarkovMatrix(days);
+        renderCusumCurve(days);
+        renderKeywordNetwork(days);
+        renderWeekdayHeatmap(days);
+        renderConvergenceTimeline(days);
+      }
+
+      function syncGraphControls() {
+        setButtonLabel(document.getElementById("btnGraphScopeFull"), state.graphScope === "full");
+        setButtonLabel(document.getElementById("btnGraphScopeFiltered"), state.graphScope === "filtered");
+
+        document.querySelectorAll(".graph-focus-btn").forEach(btn => {
+          setButtonLabel(btn, btn.getAttribute("data-graph-focus") === state.graphFocus);
+        });
+
+        const grid = document.getElementById("graphsGrid");
+        grid.classList.toggle("single-focus", state.graphFocus !== "all");
+        document.querySelectorAll(".graph-card").forEach(card => {
+          const id = card.getAttribute("data-graph-id");
+          card.classList.toggle("hidden", state.graphFocus !== "all" && state.graphFocus !== id);
+        });
+      }
+
+      function setupGraphControls() {
+        document.getElementById("btnGraphScopeFull").addEventListener("click", () => {
+          state.graphScope = "full";
+          syncGraphControls();
+          renderForensicGraphs();
+        });
+        document.getElementById("btnGraphScopeFiltered").addEventListener("click", () => {
+          state.graphScope = "filtered";
+          syncGraphControls();
+          renderForensicGraphs();
+        });
+        document.querySelectorAll(".graph-focus-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.graphFocus = btn.getAttribute("data-graph-focus");
+            syncGraphControls();
+          });
+        });
+        syncGraphControls();
+      }
+
+      /* =======================================================================
+         12. CANVAS POINTER HOVER & CLICK SELECTION
          ======================================================================= */
       function getCellIndexFromEvent(canvas, e) {
         const rect = canvas.getBoundingClientRect();
@@ -1619,9 +2196,11 @@
         buildPermutationButtons();
         setupMenus();
         setupInspectorControls();
+        setupGraphControls();
         setupCanvasInteraction();
         renderInspector();
         renderMatrix();
+        renderForensicGraphs();
         computeCloneDigest();
       }
 
